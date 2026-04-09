@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>NEXSHIP — Premium Courier Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --ink:#04040a;--surface:#0d0d18;--glass:rgba(255,255,255,0.04);
+  --glass2:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.14);
+  --lime:#b8ff57;--lime2:#d4ff8a;--limeglow:rgba(184,255,87,0.18);
+  --cyan:#57d6ff;--cyanglow:rgba(87,214,255,0.15);
+  --amber:#ffb347;--red:#ff5757;--purple:#c084fc;
+  --text:#f0f0f8;--muted:#6b6b8a;--subtle:#3a3a55;
+  --font-d:'Syne',sans-serif;--font-b:'Outfit',sans-serif;--font-m:'Share Tech Mono',monospace;
+  --r:16px;--r2:24px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--text);font-family:var(--font-b);min-height:100vh;overflow-x:hidden;cursor:none}
+
+/* ── CUSTOM CURSOR ── */
+#cursor{position:fixed;width:12px;height:12px;border-radius:50%;background:var(--lime);pointer-events:none;z-index:9999;mix-blend-mode:exclusion;transition:transform .15s ease;transform:translate(-50%,-50%)}
+#cursor-ring{position:fixed;width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(184,255,87,.5);pointer-events:none;z-index:9998;transition:all .25s ease;transform:translate(-50%,-50%)}
+body:hover #cursor{opacity:1}
+
+/* ── CANVAS BG ── */
+#bgCanvas{position:fixed;inset:0;z-index:0;opacity:.6}
+
+/* ── NOISE OVERLAY ── */
+.noise{position:fixed;inset:0;z-index:1;opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:200px;pointer-events:none}
+
+/* ── LAYOUT ── */
+.app{position:relative;z-index:2;min-height:100vh}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:1.2rem 3rem;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+  background:rgba(4,4,10,.8);backdrop-filter:blur(24px);
+  animation:slideDown .6s ease both;
+}
+@keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.nav-logo{font-family:var(--font-d);font-size:1.5rem;font-weight:800;letter-spacing:.08em;color:var(--lime);display:flex;align-items:center;gap:.6rem}
+.nav-logo-icon{width:32px;height:32px;background:var(--lime);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.nav-logo-icon svg{width:18px;height:18px}
+.nav-links{display:flex;gap:2.5rem}
+.nav-links a{font-size:.8rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .2s;position:relative}
+.nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1.5px;background:var(--lime);transform:scaleX(0);transition:transform .25s ease}
+.nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1)}
+.nav-links a.active{color:var(--lime)}
+.nav-cta{background:var(--lime);color:var(--ink);font-family:var(--font-d);font-size:.8rem;font-weight:700;letter-spacing:.08em;padding:.6rem 1.4rem;border-radius:8px;border:none;cursor:none;transition:box-shadow .2s,transform .15s;text-transform:uppercase}
+.nav-cta:hover{box-shadow:0 0 30px var(--limeglow);transform:scale(1.04)}
+
+/* ── HERO ── */
+.hero{
+  padding:160px 3rem 6rem;
+  display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;
+  max-width:1300px;margin:0 auto;
+  animation:fadeIn .8s .2s ease both;
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.hero-left{}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:.6rem;
+  background:rgba(184,255,87,.08);border:1px solid rgba(184,255,87,.2);
+  padding:.35rem 1rem;border-radius:100px;margin-bottom:2rem;
+}
+.hero-eyebrow span{font-size:.72rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--lime)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--lime);animation:livePulse 1.2s infinite}
+@keyframes livePulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(184,255,87,.6)}50%{opacity:.6;box-shadow:0 0 0 6px rgba(184,255,87,0)}}
+.hero h1{font-family:var(--font-d);font-size:clamp(3.5rem,6vw,6rem);line-height:.95;font-weight:800;letter-spacing:-.01em;margin-bottom:1.5rem}
+.hero h1 .line1{display:block;color:var(--text)}
+.hero h1 .line2{display:block;color:var(--lime);-webkit-text-stroke:0px;text-shadow:0 0 60px rgba(184,255,87,.4)}
+.hero h1 .line3{display:block;color:var(--text)}
+.hero-desc{font-size:1rem;color:var(--muted);line-height:1.7;max-width:440px;margin-bottom:2.5rem;font-weight:300}
+.hero-stats{display:flex;gap:2.5rem}
+.hero-stat{}
+.hero-stat .num{font-family:var(--font-d);font-size:2rem;font-weight:800;color:var(--lime)}
+.hero-stat .lbl{font-size:.72rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-top:.1rem}
+
+/* ── SEARCH CARD ── */
+.hero-right{animation:fadeIn .8s .4s ease both}
+.search-card{
+  background:var(--glass);
+  border:1px solid var(--border2);
+  border-radius:var(--r2);
+  padding:2.2rem;
+  backdrop-filter:blur(20px);
+  position:relative;overflow:hidden;
+  box-shadow:0 40px 80px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.search-card::before{
+  content:'';position:absolute;top:-1px;left:10%;right:10%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--lime),transparent);
+}
+.sc-title{font-family:var(--font-d);font-size:1.2rem;font-weight:700;letter-spacing:.04em;margin-bottom:.4rem}
+.sc-sub{font-size:.82rem;color:var(--muted);margin-bottom:1.8rem}
+.track-input-wrap{position:relative;margin-bottom:1rem}
+.track-input-wrap input{
+  width:100%;background:rgba(0,0,0,.4);
+  border:1px solid var(--border2);border-radius:12px;
+  color:var(--text);font-family:var(--font-m);font-size:1.05rem;
+  padding:1rem 1.2rem;outline:none;
+  letter-spacing:.08em;transition:border-color .2s,box-shadow .2s;
+}
+.track-input-wrap input::placeholder{color:var(--muted);font-size:.9rem}
+.track-input-wrap input:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(184,255,87,.12),0 0 30px rgba(184,255,87,.08)}
+.track-btn{
+  width:100%;padding:1rem;border-radius:12px;border:none;cursor:none;
+  background:linear-gradient(135deg,var(--lime),#8fe030);
+  color:var(--ink);font-family:var(--font-d);font-size:1rem;font-weight:800;
+  letter-spacing:.06em;text-transform:uppercase;
+  transition:box-shadow .2s,transform .15s;
+  position:relative;overflow:hidden;
+}
+.track-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2),transparent);opacity:0;transition:opacity .2s}
+.track-btn:hover{box-shadow:0 0 40px rgba(184,255,87,.5);transform:translateY(-1px)}
+.track-btn:hover::after{opacity:1}
+.track-btn:active{transform:translateY(1px)}
+.sc-samples{margin-top:1.2rem}
+.sc-samples p{font-size:.73rem;color:var(--muted);letter-spacing:.04em;margin-bottom:.6rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{
+  font-family:var(--font-m);font-size:.7rem;color:var(--cyan);
+  background:rgba(87,214,255,.06);border:1px solid rgba(87,214,255,.2);
+  padding:.3rem .8rem;border-radius:100px;cursor:none;
+  transition:background .2s,border-color .2s,color .2s;
+}
+.chip:hover{background:rgba(87,214,255,.14);border-color:var(--cyan);color:#fff}
+
+/* ── MAIN CONTENT ── */
+.content{max-width:1300px;margin:0 auto;padding:0 3rem 8rem}
+
+/* ── RESULT PANEL ── */
+#resultPanel{display:none;margin-bottom:3rem;animation:revealPanel .5s ease both}
+@keyframes revealPanel{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SHIPMENT HERO CARD ── */
+.shp-hero{
+  border-radius:var(--r2);overflow:hidden;
+  border:1px solid var(--border2);
+  background:linear-gradient(135deg,rgba(184,255,87,.04) 0%,rgba(87,214,255,.03) 100%);
+  backdrop-filter:blur(20px);
+  box-shadow:0 30px 60px rgba(0,0,0,.4);
+  margin-bottom:1.5rem;
+  position:relative;
+}
+.shp-hero::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent 0%,var(--lime) 30%,var(--cyan) 70%,transparent 100%)}
+.shp-top{padding:2rem 2.5rem;display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:1.5rem;border-bottom:1px solid var(--border)}
+.shp-id-wrap{}
+.shp-label{font-size:.68rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.shp-id{font-family:var(--font-m);font-size:1.6rem;color:var(--lime);letter-spacing:.06em}
+.shp-sub{font-size:.82rem;color:var(--muted);margin-top:.3rem;display:flex;gap:1rem;flex-wrap:wrap}
+.shp-sub span{display:flex;align-items:center;gap:.3rem}
+.sbadge{
+  display:flex;align-items:center;gap:.6rem;
+  padding:.55rem 1.2rem;border-radius:100px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+}
+.sbadge .sdot{width:7px;height:7px;border-radius:50%}
+.s-transit{background:rgba(87,214,255,.1);color:var(--cyan);border:1px solid rgba(87,214,255,.25)}
+.s-transit .sdot{background:var(--cyan);animation:livePulse 1s infinite}
+.s-delivered{background:rgba(184,255,87,.1);color:var(--lime);border:1px solid rgba(184,255,87,.25)}
+.s-delivered .sdot{background:var(--lime)}
+.s-out{background:rgba(255,179,71,.1);color:var(--amber);border:1px solid rgba(255,179,71,.25)}
+.s-out .sdot{background:var(--amber);animation:livePulse 1s infinite}
+.s-pending{background:rgba(192,132,252,.1);color:var(--purple);border:1px solid rgba(192,132,252,.25)}
+.s-pending .sdot{background:var(--purple)}
+.s-returned{background:rgba(255,87,87,.1);color:var(--red);border:1px solid rgba(255,87,87,.25)}
+.s-returned .sdot{background:var(--red)}
+
+/* ── ROUTE VISUAL ── */
+.route-bar{
+  padding:2rem 2.5rem;
+  display:flex;align-items:center;gap:0;
+  border-bottom:1px solid var(--border);
+  overflow:hidden;position:relative;
+}
+.route-city{flex:0;white-space:nowrap}
+.route-city .city-name{font-family:var(--font-d);font-size:1.1rem;font-weight:700}
+.route-city .city-label{font-size:.68rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:.2rem}
+.route-line{flex:1;position:relative;margin:0 1.5rem;height:2px;background:var(--border2)}
+.route-fill{position:absolute;top:0;left:0;height:100%;background:linear-gradient(90deg,var(--lime),var(--cyan));border-radius:2px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+.route-truck{
+  position:absolute;top:50%;transform:translate(-50%,-50%);
+  font-size:1.2rem;transition:left 1.2s cubic-bezier(.4,0,.2,1);
+  filter:drop-shadow(0 0 8px var(--limeglow));
+  animation:truckBounce 1s ease infinite;
+}
+@keyframes truckBounce{0%,100%{transform:translate(-50%,-55%)}50%{transform:translate(-50%,-45%)}}
+
+/* ── INFO GRID ── */
+.info-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-bottom:1px solid var(--border);
+}
+.info-cell{padding:1.4rem 2rem;border-right:1px solid var(--border)}
+.info-cell:last-child{border-right:none}
+.ic-label{font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.5rem}
+.ic-val{font-size:.95rem;font-weight:500;color:var(--text)}
+.ic-val.mono{font-family:var(--font-m);font-size:.88rem}
+
+/* ── STEPS PROGRESS ── */
+.steps-section{padding:2rem 2.5rem;border-bottom:1px solid var(--border)}
+.steps-title{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1.8rem}
+.steps-track{display:flex;align-items:flex-start;position:relative}
+.step-item{flex:1;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1}
+.step-connector{position:absolute;top:22px;left:calc(50% + 22px);right:calc(-50% + 22px);height:2px;background:var(--border2);z-index:0;transition:background 1s ease}
+.step-connector.filled{background:linear-gradient(90deg,var(--lime),var(--cyan))}
+.step-node{
+  width:44px;height:44px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1rem;position:relative;
+  border:2px solid var(--border2);background:rgba(0,0,0,.5);
+  transition:all .4s ease;
+}
+.step-item.done .step-node{background:linear-gradient(135deg,var(--lime),#8fe030);border-color:var(--lime);color:var(--ink);box-shadow:0 0 20px rgba(184,255,87,.4)}
+.step-item.active .step-node{border-color:var(--amber);background:rgba(255,179,71,.1);color:var(--amber);box-shadow:0 0 0 6px rgba(255,179,71,.12),0 0 20px rgba(255,179,71,.2);animation:stepPulse 1.5s infinite}
+@keyframes stepPulse{0%,100%{box-shadow:0 0 0 6px rgba(255,179,71,.12),0 0 20px rgba(255,179,71,.2)}50%{box-shadow:0 0 0 10px rgba(255,179,71,.06),0 0 30px rgba(255,179,71,.3)}}
+.step-lbl{font-size:.68rem;color:var(--muted);text-align:center;margin-top:.6rem;line-height:1.3;max-width:70px}
+.step-item.done .step-lbl,.step-item.active .step-lbl{color:var(--text)}
+
+/* ── TIMELINE ── */
+.timeline-wrap{padding:2rem 2.5rem}
+.tl-title{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1.5rem}
+.tl-list{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:1.2rem;padding-bottom:1.4rem;position:relative}
+.tl-item:not(:last-child)::before{content:'';position:absolute;left:20px;top:42px;bottom:0;width:1.5px;background:var(--border)}
+.tl-ico{
+  width:40px;height:40px;border-radius:12px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border2);
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;
+  flex-shrink:0;position:relative;z-index:1;
+}
+.tl-item.cur .tl-ico{background:rgba(184,255,87,.08);border-color:rgba(184,255,87,.3);box-shadow:0 0 16px rgba(184,255,87,.15)}
+.tl-body{padding-top:.1rem}
+.tl-ev{font-size:.9rem;font-weight:600;color:var(--text)}
+.tl-item.cur .tl-ev{color:var(--lime)}
+.tl-where{font-size:.78rem;color:var(--muted);margin-top:.2rem;display:flex;align-items:center;gap:.3rem}
+.tl-when{font-family:var(--font-m);font-size:.7rem;color:var(--subtle);margin-top:.3rem}
+.tl-badge{display:inline-block;font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(184,255,87,.12);color:var(--lime);border:1px solid rgba(184,255,87,.2);padding:.15rem .5rem;border-radius:100px;margin-left:.5rem}
+
+/* ── MAP CANVAS ── */
+.map-section{
+  border-radius:var(--r2);overflow:hidden;border:1px solid var(--border2);
+  margin-bottom:1.5rem;background:rgba(0,0,0,.4);position:relative;
+}
+.map-title{padding:1.2rem 1.8rem;border-bottom:1px solid var(--border);font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:.6rem}
+.map-title span{color:var(--lime)}
+#mapCanvas{width:100%;display:block}
+
+/* ── BOTTOM GRID ── */
+.bottom-grid{display:grid;grid-template-columns:2fr 1fr;gap:1.5rem;margin-bottom:3rem}
+
+/* ── TABLE PANEL ── */
+.panel{
+  background:var(--glass);border:1px solid var(--border);
+  border-radius:var(--r2);overflow:hidden;
+}
+.panel-head{
+  padding:1.4rem 2rem;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;
+}
+.panel-title{font-family:var(--font-d);font-size:1rem;font-weight:700;letter-spacing:.04em}
+.ph-right{display:flex;gap:.6rem;align-items:center}
+.filter-input{
+  background:rgba(0,0,0,.4);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--font-b);font-size:.82rem;padding:.5rem 1rem;border-radius:8px;
+  outline:none;width:170px;transition:border-color .2s;
+}
+.filter-input:focus{border-color:var(--lime)}
+.filter-input::placeholder{color:var(--muted)}
+.btn-sm{
+  background:var(--lime);color:var(--ink);border:none;cursor:none;
+  font-family:var(--font-d);font-size:.72rem;font-weight:800;letter-spacing:.06em;
+  text-transform:uppercase;padding:.5rem 1.1rem;border-radius:8px;
+  transition:box-shadow .2s;white-space:nowrap;
+}
+.btn-sm:hover{box-shadow:0 0 20px rgba(184,255,87,.4)}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--muted);font-family:var(--font-b);font-size:.78rem;padding:.45rem .9rem;border-radius:8px;cursor:none;transition:border-color .2s,color .2s}
+.btn-ghost:hover{border-color:var(--lime);color:var(--lime)}
+
+table{width:100%;border-collapse:collapse}
+thead th{
+  background:rgba(0,0,0,.3);text-align:left;
+  font-size:.65rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);padding:.9rem 1.5rem;border-bottom:1px solid var(--border);
+}
+tbody tr{border-bottom:1px solid var(--border);cursor:none;transition:background .15s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:rgba(184,255,87,.03)}
+td{padding:.95rem 1.5rem;font-size:.84rem;color:var(--text)}
+td.mono{font-family:var(--font-m);font-size:.76rem;color:var(--cyan)}
+td .tr-link{color:var(--cyan);background:none;border:none;cursor:none;font-family:var(--font-m);font-size:.76rem;text-decoration:underline;text-underline-offset:3px}
+td .tr-link:hover{color:var(--lime)}
+
+/* ── STATS PANEL ── */
+.stats-panel{display:flex;flex-direction:column;gap:1rem}
+.stat-card{
+  background:var(--glass);border:1px solid var(--border);border-radius:var(--r);
+  padding:1.4rem 1.6rem;transition:border-color .2s,transform .2s;position:relative;overflow:hidden;
+}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.stat-card.lime::after{background:linear-gradient(90deg,var(--lime),transparent)}
+.stat-card.cyan::after{background:linear-gradient(90deg,var(--cyan),transparent)}
+.stat-card.amber::after{background:linear-gradient(90deg,var(--amber),transparent)}
+.stat-card.purple::after{background:linear-gradient(90deg,var(--purple),transparent)}
+.stat-card:hover{transform:translateX(4px)}
+.stat-label{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.4rem}
+.stat-row{display:flex;align-items:flex-end;justify-content:space-between}
+.stat-num{font-family:var(--font-d);font-size:2.5rem;line-height:1;font-weight:800}
+.stat-num.lime{color:var(--lime)}
+.stat-num.cyan{color:var(--cyan)}
+.stat-num.amber{color:var(--amber)}
+.stat-num.purple{color:var(--purple)}
+.stat-icon{font-size:1.8rem;opacity:.4}
+
+/* ── MODAL ── */
+.overlay{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(0,0,0,.8);backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;padding:1.5rem;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:#0d0d18;border:1px solid var(--border2);
+  border-radius:var(--r2);width:100%;max-width:660px;
+  max-height:90vh;overflow-y:auto;
+  transform:scale(.96) translateY(10px);transition:transform .25s;
+  position:relative;
+}
+.modal::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,var(--lime),transparent)}
+.overlay.open .modal{transform:scale(1) translateY(0)}
+.modal-hd{padding:1.8rem 2rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.modal-hd h2{font-family:var(--font-d);font-size:1.2rem;font-weight:800;letter-spacing:.04em}
+.x-btn{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--muted);cursor:none;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:color .2s,border-color .2s}
+.x-btn:hover{color:var(--text);border-color:var(--red);color:var(--red)}
+.form-body{padding:1.8rem 2rem;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.fg{display:flex;flex-direction:column;gap:.4rem}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.fg input,.fg select{
+  background:rgba(0,0,0,.5);border:1px solid var(--border2);color:var(--text);
+  font-family:var(--font-b);font-size:.9rem;padding:.75rem 1rem;border-radius:10px;outline:none;
+  transition:border-color .2s,box-shadow .2s;
+}
+.fg select option{background:#0d0d18}
+.fg input:focus,.fg select:focus{border-color:var(--lime);box-shadow:0 0 0 3px rgba(184,255,87,.1)}
+.modal-ft{padding:1.2rem 2rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.8rem}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:2.5rem;right:2.5rem;z-index:300;
+  display:flex;align-items:center;gap:.8rem;
+  background:var(--lime);color:var(--ink);font-weight:700;font-size:.85rem;
+  padding:.9rem 1.5rem;border-radius:12px;
+  transform:translateY(80px) scale(.95);opacity:0;
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;
+  box-shadow:0 12px 40px rgba(184,255,87,.3);
+}
+.toast.show{transform:translateY(0) scale(1);opacity:1}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}::-webkit-scrollbar-thumb:hover{background:var(--lime)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  .hero{grid-template-columns:1fr;padding:130px 1.5rem 4rem;gap:3rem}
+  .bottom-grid{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr 1fr}
+  .info-cell{border-right:none;border-bottom:1px solid var(--border)}
+  .content{padding:0 1.5rem 6rem}
+  nav{padding:1.2rem 1.5rem}
+  .nav-links{display:none}
+  .form-body{grid-template-columns:1fr}
+  .fg.full{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- PARTICLE BG -->
+<canvas id="bgCanvas"></canvas>
+<div class="noise"></div>
+
+<div class="app">
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z" stroke="#04040a" stroke-width="2" stroke-linejoin="round"/><path d="M12 3v18M3 8l9 5 9-5" stroke="#04040a" stroke-width="1.5"/></svg>
+    </div>
+    NEXSHIP
+  </div>
+  <div class="nav-links">
+    <a href="#" class="active">Track</a>
+    <a href="#">Shipments</a>
+    <a href="#">Analytics</a>
+    <a href="#">Support</a>
+  </div>
+  <button class="nav-cta" onclick="openModal()">+ New Shipment</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-left">
+    <div class="hero-eyebrow">
+      <div class="live-dot"></div>
+      <span>Live Tracking System</span>
+    </div>
+    <h1>
+      <span class="line1">KNOW WHERE</span>
+      <span class="line2">YOUR PARCEL</span>
+      <span class="line3">IS, RIGHT NOW</span>
+    </h1>
+    <p class="hero-desc">Real-time courier tracking with live route visualization, instant status updates, and end-to-end delivery intelligence.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="hTotal">0</div><div class="lbl">Total Deliveries</div></div>
+      <div class="hero-stat"><div class="num" id="hDelivered">0</div><div class="lbl">Delivered</div></div>
+      <div class="hero-stat"><div class="num" id="hActive">0</div><div class="lbl">Active</div></div>
+    </div>
+  </div>
+
+  <div class="hero-right">
+    <div class="search-card">
+      <div class="sc-title">Track a Shipment</div>
+      <div class="sc-sub">Enter your tracking ID to get live updates</div>
+      <div class="track-input-wrap">
+        <input id="trackInput" type="text" placeholder="e.g. NXS-2024-001"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter')doTrack()"/>
+      </div>
+      <button class="track-btn" onclick="doTrack()">⚡ Track Shipment</button>
+      <div class="sc-samples">
+        <p>Try a demo ID →</p>
+        <div class="chips">
+          <span class="chip" onclick="qt('NXS-2024-001')">NXS-2024-001</span>
+          <span class="chip" onclick="qt('NXS-2024-002')">NXS-2024-002</span>
+          <span class="chip" onclick="qt('NXS-2024-003')">NXS-2024-003</span>
+          <span class="chip" onclick="qt('NXS-2024-004')">NXS-2024-004</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- RESULT PANEL -->
+  <div id="resultPanel"></div>
+
+  <!-- MAP -->
+  <div class="map-section" id="mapSection" style="display:none;margin-bottom:1.5rem">
+    <div class="map-title">🗺️ Live Route — <span id="mapTitle">–</span></div>
+    <canvas id="mapCanvas" height="220"></canvas>
+  </div>
+
+  <!-- BOTTOM GRID -->
+  <div class="bottom-grid">
+    <!-- TABLE -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">All Shipments</div>
+        <div class="ph-right">
+          <input class="filter-input" placeholder="Filter…" oninput="filterTbl(this.value)"/>
+          <button class="btn-sm" onclick="openModal()">+ Add</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Sender</th><th>Receiver</th><th>Destination</th><th>Status</th><th>ETA</th>
+        </tr></thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-panel">
+      <div class="stat-card lime">
+        <div class="stat-label">Total Shipments</div>
+        <div class="stat-row"><div class="stat-num lime" id="sTotal">0</div><div class="stat-icon">📦</div></div>
+      </div>
+      <div class="stat-card cyan">
+        <div class="stat-label">In Transit</div>
+        <div class="stat-row"><div class="stat-num cyan" id="sTransit">0</div><div class="stat-icon">🚛</div></div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-label">Out for Delivery</div>
+        <div class="stat-row"><div class="stat-num amber" id="sOut">0</div><div class="stat-icon">🛵</div></div>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-label">Delivered</div>
+        <div class="stat-row"><div class="stat-num purple" id="sDelivered">0</div><div class="stat-icon">✅</div></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /content -->
+</div><!-- /app -->
+
+<!-- ADD MODAL -->
+<div class="overlay" id="overlay" onclick="overlayClose(event)">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2>Add New Shipment</h2>
+      <button class="x-btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-body">
+      <div class="fg"><label>Sender Name</label><input id="fs" placeholder="Rolex Sharma"/></div>
+      <div class="fg"><label>Sender City</label><input id="fsc" placeholder="Mumbai"/></div>
+      <div class="fg"><label>Receiver Name</label><input id="fr" placeholder="Arjun Mehta"/></div>
+      <div class="fg"><label>Receiver City</label><input id="frc" placeholder="Delhi"/></div>
+      <div class="fg"><label>Weight (kg)</label><input id="fw" type="number" placeholder="2.5" step="0.1" min="0.1"/></div>
+      <div class="fg"><label>Package Type</label>
+        <select id="ft"><option>Document</option><option>Parcel</option><option>Fragile</option><option>Electronics</option><option>Medical</option></select>
+      </div>
+      <div class="fg"><label>Status</label>
+        <select id="fst"><option value="pending">Pending</option><option value="in-transit">In Transit</option><option value="out-for-delivery">Out for Delivery</option><option value="delivered">Delivered</option></select>
+      </div>
+      <div class="fg"><label>Est. Delivery</label><input id="fd" type="date"/></div>
+      <div class="fg full"><label>Delivery Address</label><input id="fa" placeholder="123, Main Street, Delhi – 110001"/></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-sm" onclick="addShipment()">Add Shipment →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ Done!</div>
+
+<script>
+// ── CURSOR ────────────────────────────────────────────────────────────────
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';
+  ring.style.left=e.clientX+'px';ring.style.top=e.clientY+'px';
+});
+document.addEventListener('mousedown',()=>{cur.style.transform='translate(-50%,-50%) scale(1.8)';ring.style.transform='translate(-50%,-50%) scale(.6)'});
+document.addEventListener('mouseup',()=>{cur.style.transform='translate(-50%,-50%) scale(1)';ring.style.transform='translate(-50%,-50%) scale(1)'});
+
+// ── PARTICLE CANVAS ───────────────────────────────────────────────────────
+(function(){
+  const c=document.getElementById('bgCanvas');
+  const ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+  resize();window.addEventListener('resize',resize);
+  function mkPt(){return{x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.5,a:Math.random()}}
+  for(let i=0;i<80;i++)pts.push(mkPt());
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(184,255,87,${p.a*.3})`;ctx.fill();
+    });
+    // connect nearby
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<120){
+        ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);
+        ctx.strokeStyle=`rgba(184,255,87,${(.08*(1-d/120)).toFixed(3)})`;ctx.lineWidth=.5;ctx.stroke();
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── DATA ─────────────────────────────────────────────────────────────────
+let ships=[
+  {id:'NXS-2024-001',sender:'Rolex Sharma',senderCity:'Mumbai',receiver:'Arjun Mehta',receiverCity:'New Delhi',address:'45, Connaught Place, New Delhi – 110001',weight:'3.2 kg',type:'Parcel',status:'in-transit',eta:'Dec 22, 2024',
+   tl:[
+    {ico:'📦',ev:'Shipment Booked',loc:'Mumbai Hub',time:'Dec 15, 2024 · 09:00 AM'},
+    {ico:'🏭',ev:'Picked up from Sender',loc:'Andheri, Mumbai',time:'Dec 15, 2024 · 02:30 PM'},
+    {ico:'🚛',ev:'Departed — Mumbai Hub',loc:'Mumbai Hub',time:'Dec 16, 2024 · 08:00 AM'},
+    {ico:'🛣️',ev:'En Route to Nagpur',loc:'Thane, Maharashtra',time:'Dec 17, 2024 · 11:45 AM',cur:true},
+  ],prog:2},
+  {id:'NXS-2024-002',sender:'Priya Kapoor',senderCity:'Bengaluru',receiver:'Sneha Joshi',receiverCity:'Hyderabad',address:'Plot 7, Banjara Hills, Hyderabad – 500034',weight:'1.0 kg',type:'Document',status:'out-for-delivery',eta:'Dec 17, 2024',
+   tl:[
+    {ico:'📦',ev:'Shipment Booked',loc:'Bengaluru Hub',time:'Dec 12, 2024 · 10:00 AM'},
+    {ico:'🏭',ev:'Picked up from Sender',loc:'Koramangala, Bengaluru',time:'Dec 12, 2024 · 04:00 PM'},
+    {ico:'🚛',ev:'Departed — Bengaluru Hub',loc:'Bengaluru Hub',time:'Dec 13, 2024 · 07:00 AM'},
+    {ico:'🏪',ev:'Arrived at Hyderabad Hub',loc:'Hyderabad Hub',time:'Dec 16, 2024 · 06:00 AM'},
+    {ico:'🛵',ev:'Out for Delivery',loc:'Banjara Hills, Hyderabad',time:'Dec 17, 2024 · 09:30 AM',cur:true},
+  ],prog:3},
+  {id:'NXS-2024-003',sender:'Kiran Patel',senderCity:'Ahmedabad',receiver:'Manish Verma',receiverCity:'Jaipur',address:'C-12, Malviya Nagar, Jaipur – 302017',weight:'5.8 kg',type:'Electronics',status:'delivered',eta:'Dec 14, 2024',
+   tl:[
+    {ico:'📦',ev:'Shipment Booked',loc:'Ahmedabad Hub',time:'Dec 10, 2024'},
+    {ico:'🏭',ev:'Picked up from Sender',loc:'Navrangpura, Ahmedabad',time:'Dec 10, 2024 · 03:00 PM'},
+    {ico:'🚛',ev:'In Transit',loc:'Ahmedabad → Jaipur',time:'Dec 11, 2024 · 09:00 AM'},
+    {ico:'🏪',ev:'Arrived — Jaipur Hub',loc:'Jaipur Hub',time:'Dec 13, 2024 · 05:00 PM'},
+    {ico:'🛵',ev:'Out for Delivery',loc:'Malviya Nagar, Jaipur',time:'Dec 14, 2024 · 08:30 AM'},
+    {ico:'✅',ev:'Delivered Successfully',loc:'Received by Manish Verma',time:'Dec 14, 2024 · 01:15 PM',cur:true},
+  ],prog:4},
+  {id:'NXS-2024-004',sender:'Rahul Nair',senderCity:'Chennai',receiver:'Divya Kumar',receiverCity:'Pune',address:'88, Aundh Road, Pune – 411007',weight:'0.5 kg',type:'Medical',status:'pending',eta:'Dec 25, 2024',
+   tl:[
+    {ico:'📦',ev:'Shipment Booked',loc:'Chennai Hub',time:'Dec 17, 2024 · 02:00 PM',cur:true},
+  ],prog:0},
+];
+
+const STEPS=['Booked','Picked Up','In Transit','Out for Delivery','Delivered'];
+const SMAP={'in-transit':'s-transit','delivered':'s-delivered','out-for-delivery':'s-out','pending':'s-pending','returned':'s-returned'};
+const SLBL={'in-transit':'In Transit','delivered':'Delivered','out-for-delivery':'Out for Delivery','pending':'Pending','returned':'Returned'};
+
+function badge(s){return`<div class="sbadge ${SMAP[s]||'s-pending'}"><div class="sdot"></div>${SLBL[s]||s}</div>`}
+
+// ── STATS ─────────────────────────────────────────────────────────────────
+function refreshStats(){
+  const total=ships.length,del=ships.filter(s=>s.status==='delivered').length;
+  const tr=ships.filter(s=>s.status==='in-transit').length;
+  const out=ships.filter(s=>s.status==='out-for-delivery').length;
+  const active=tr+out;
+  document.getElementById('sTotal').textContent=total;
+  document.getElementById('sTransit').textContent=tr;
+  document.getElementById('sOut').textContent=out;
+  document.getElementById('sDelivered').textContent=del;
+  animNum('hTotal',total);animNum('hDelivered',del);animNum('hActive',active);
+}
+function animNum(id,target){
+  const el=document.getElementById(id);let n=0;
+  const step=Math.max(1,Math.floor(target/30));
+  const t=setInterval(()=>{n=Math.min(n+step,target);el.textContent=n;if(n>=target)clearInterval(t)},30);
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────────────
+function renderTbl(data){
+  document.getElementById('tblBody').innerHTML=data.map(s=>`
+    <tr onclick="qt('${s.id}')">
+      <td><button class="tr-link">${s.id}</button></td>
+      <td>${s.sender}</td><td>${s.receiver}</td>
+      <td>${s.receiverCity}</td>
+      <td>${badge(s.status)}</td>
+      <td style="font-size:.78rem;color:var(--muted)">${s.eta||'—'}</td>
+    </tr>`).join('');
+}
+function filterTbl(q){
+  renderTbl(ships.filter(s=>(s.id+s.sender+s.receiver+s.receiverCity+s.status).toLowerCase().includes(q.toLowerCase())));
+}
+
+// ── MAP CANVAS ────────────────────────────────────────────────────────────
+function drawMap(s){
+  const ms=document.getElementById('mapSection');
+  ms.style.display='block';
+  document.getElementById('mapTitle').textContent=`${s.senderCity}  →  ${s.receiverCity}`;
+  const c=document.getElementById('mapCanvas');
+  c.width=c.parentElement.clientWidth;
+  const ctx=c.getContext('2d');
+  const W=c.width,H=220;
+  ctx.clearRect(0,0,W,H);
+
+  // Gradient bg
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'rgba(184,255,87,.04)');bg.addColorStop(1,'rgba(87,214,255,.03)');
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Grid dots
+  ctx.fillStyle='rgba(255,255,255,.05)';
+  for(let x=0;x<W;x+=32)for(let y=0;y<H;y+=32){ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();}
+
+  const P=s.prog/4; // 0-1
+  const A={x:80,y:H/2},B={x:W-80,y:H/2};
+  const cp1={x:A.x+(B.x-A.x)*.33,y:H/2-60};
+  const cp2={x:A.x+(B.x-A.x)*.66,y:H/2+60};
+
+  // Shadow path
+  ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.bezierCurveTo(cp1.x,cp1.y,cp2.x,cp2.y,B.x,B.y);
+  ctx.strokeStyle='rgba(184,255,87,.06)';ctx.lineWidth=12;ctx.lineCap='round';ctx.stroke();
+
+  // BG path
+  ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.bezierCurveTo(cp1.x,cp1.y,cp2.x,cp2.y,B.x,B.y);
+  ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.stroke();
+
+  // Animated fill
+  function getBezierPoint(t){
+    const mt=1-t;
+    return{
+      x:mt*mt*mt*A.x+3*mt*mt*t*cp1.x+3*mt*t*t*cp2.x+t*t*t*B.x,
+      y:mt*mt*mt*A.y+3*mt*mt*t*cp1.y+3*mt*t*t*cp2.y+t*t*t*B.y,
+    };
+  }
+
+  let anim=0;
+  function animFrame(){
+    anim=Math.min(anim+.03,P);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='rgba(255,255,255,.05)';
+    for(let x=0;x<W;x+=32)for(let y=0;y<H;y+=32){ctx.beginPath();ctx.arc(x,y,1,0,Math.PI*2);ctx.fill();}
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.bezierCurveTo(cp1.x,cp1.y,cp2.x,cp2.y,B.x,B.y);
+    ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=2;ctx.stroke();
+
+    // filled portion
+    if(anim>0){
+      ctx.save();ctx.beginPath();
+      const steps=60;const pts2=[];
+      for(let i=0;i<=steps;i++)pts2.push(getBezierPoint(i/steps*(anim)));
+      ctx.moveTo(pts2[0].x,pts2[0].y);
+      for(let i=1;i<pts2.length;i++)ctx.lineTo(pts2[i].x,pts2[i].y);
+      const grad=ctx.createLinearGradient(A.x,0,B.x,0);
+      grad.addColorStop(0,'rgba(184,255,87,.9)');grad.addColorStop(1,'rgba(87,214,255,.9)');
+      ctx.strokeStyle=grad;ctx.lineWidth=3;ctx.lineCap='round';ctx.stroke();
+      ctx.restore();
+
+      // Truck dot
+      const tp=getBezierPoint(anim);
+      ctx.beginPath();ctx.arc(tp.x,tp.y,10,0,Math.PI*2);
+      ctx.fillStyle='rgba(184,255,87,.2)';ctx.fill();
+      ctx.beginPath();ctx.arc(tp.x,tp.y,6,0,Math.PI*2);
+      ctx.fillStyle='var(--lime)';ctx.fill();
+      ctx.fillStyle='#04040a';ctx.font='bold 8px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('🚛',tp.x,tp.y);
+    }
+
+    // City nodes
+    [[A,'📍',s.senderCity],[B,'🏁',s.receiverCity]].forEach(([pt,em,label])=>{
+      ctx.beginPath();ctx.arc(pt.x,pt.y,18,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,255,255,.06)';ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.font='14px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(em,pt.x,pt.y);
+      ctx.fillStyle='rgba(240,240,248,.7)';ctx.font='bold 11px Outfit,sans-serif';
+      ctx.fillText(label,pt.x,pt.y+30);
+    });
+
+    if(anim<P)requestAnimationFrame(animFrame);
+  }
+  animFrame();
+}
+
+// ── TRACK ─────────────────────────────────────────────────────────────────
+function qt(id){document.getElementById('trackInput').value=id;doTrack();}
+function doTrack(){
+  const id=document.getElementById('trackInput').value.trim();
+  if(!id)return;
+  const s=ships.find(x=>x.id===id);
+  const panel=document.getElementById('resultPanel');
+  panel.style.display='block';panel.innerHTML='';
+  if(!s){
+    panel.innerHTML=`<div style="background:rgba(255,87,87,.05);border:1px solid rgba(255,87,87,.2);border-radius:20px;padding:3rem;text-align:center;margin-bottom:2rem">
+      <div style="font-size:3rem;margin-bottom:1rem">📭</div>
+      <div style="font-family:var(--font-d);font-size:1.2rem;margin-bottom:.5rem">SHIPMENT NOT FOUND</div>
+      <div style="color:var(--muted);font-size:.85rem">No record for <strong style="color:var(--red)">${id}</strong>. Try a sample ID above.</div>
+    </div>`;
+    document.getElementById('mapSection').style.display='none';
+    return;
+  }
+
+  // Progress connectors
+  const stepNodes=STEPS.map((lbl,i)=>{
+    const done=i<s.prog,active=i===s.prog&&s.status!=='delivered'||(i===s.prog&&s.status==='delivered');
+    const isDone=i<=s.prog&&s.status==='delivered'?true:i<s.prog;
+    const isActive=!isDone&&i===s.prog;
+    const cl=isDone?'done':isActive?'active':'';
+    const conn=i<STEPS.length-1?`<div class="step-connector${isDone?' filled':''}"></div>`:'';
+    return`<div class="step-item ${cl}">${conn}<div class="step-node">${isDone?'✓':i+1}</div><div class="step-lbl">${lbl}</div></div>`;
+  }).join('');
+
+  const tlHtml=[...s.tl].reverse().map(t=>`
+    <div class="tl-item${t.cur?' cur':''}">
+      <div class="tl-ico">${t.ico}</div>
+      <div class="tl-body">
+        <div class="tl-ev">${t.ev}${t.cur?'<span class="tl-badge">Latest</span>':''}</div>
+        <div class="tl-where">📍 ${t.loc}</div>
+        <div class="tl-when">${t.time}</div>
+      </div>
+    </div>`).join('');
+
+  panel.innerHTML=`
+    <div class="shp-hero">
+      <div class="shp-top">
+        <div class="shp-id-wrap">
+          <div class="shp-label">Tracking Number</div>
+          <div class="shp-id">${s.id}</div>
+          <div class="shp-sub">
+            <span>📦 ${s.type}</span>
+            <span>⚖️ ${s.weight}</span>
+            <span>🗓️ ETA: ${s.eta||'TBD'}</span>
+          </div>
+        </div>
+        ${badge(s.status)}
+      </div>
+
+      <div class="route-bar">
+        <div class="route-city"><div class="city-name">${s.senderCity}</div><div class="city-label">Origin</div></div>
+        <div class="route-line">
+          <div class="route-fill" id="routeFill" style="width:0%"></div>
+          <div class="route-truck" id="routeTruck" style="left:0%">🚚</div>
+        </div>
+        <div class="route-city" style="text-align:right"><div class="city-name">${s.receiverCity}</div><div class="city-label">Destination</div></div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-cell"><div class="ic-label">Sender</div><div class="ic-val">${s.sender}</div></div>
+        <div class="info-cell"><div class="ic-label">Receiver</div><div class="ic-val">${s.receiver}</div></div>
+        <div class="info-cell"><div class="ic-label">Address</div><div class="ic-val" style="font-size:.82rem">${s.address}</div></div>
+        <div class="info-cell"><div class="ic-label">Type</div><div class="ic-val">${s.type}</div></div>
+      </div>
+
+      <div class="steps-section">
+        <div class="steps-title">Delivery Progress</div>
+        <div class="steps-track">${stepNodes}</div>
+      </div>
+
+      <div class="timeline-wrap">
+        <div class="tl-title">Tracking History</div>
+        <div class="tl-list">${tlHtml}</div>
+      </div>
+    </div>`;
+
+  // Animate route bar
+  const pct=Math.round((s.prog/4)*100);
+  setTimeout(()=>{
+    const rf=document.getElementById('routeFill');
+    const rt=document.getElementById('routeTruck');
+    if(rf){rf.style.width=pct+'%';rt.style.left=Math.max(0,pct-3)+'%';}
+  },100);
+
+  drawMap(s);
+  panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ── MODAL ────────────────────────────────────────────────────────────────
+function openModal(){document.getElementById('fd').value=new Date(Date.now()+5*864e5).toISOString().slice(0,10);document.getElementById('overlay').classList.add('open')}
+function closeModal(){document.getElementById('overlay').classList.remove('open')}
+function overlayClose(e){if(e.target.id==='overlay')closeModal()}
+function addShipment(){
+  const id='NXS-'+new Date().getFullYear()+'-'+String(ships.length+1).padStart(3,'0');
+  const now=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+  const sender=document.getElementById('fs').value||'Unknown';
+  const sCity=document.getElementById('fsc').value||'Unknown';
+  const receiver=document.getElementById('fr').value||'Unknown';
+  const rCity=document.getElementById('frc').value||'Unknown';
+  ships.push({
+    id,sender,senderCity:sCity,receiver,receiverCity:rCity,
+    address:document.getElementById('fa').value||rCity,
+    weight:(document.getElementById('fw').value||'1')+' kg',
+    type:document.getElementById('ft').value,
+    status:document.getElementById('fst').value,
+    eta:document.getElementById('fd').value,
+    tl:[{ico:'📦',ev:'Shipment Booked',loc:sCity+' Hub',time:now,cur:true}],
+    prog:['pending','in-transit','out-for-delivery','delivered'].indexOf(document.getElementById('fst').value)||0,
+  });
+  refreshStats();renderTbl(ships);closeModal();
+  toast('✅ '+id+' added successfully!');
+  qt(id);
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000)}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+refreshStats();
+renderTbl(ships);
+setTimeout(()=>qt('NXS-2024-001'),600);
+</script>
+</body>
+</html>
